@@ -6,6 +6,7 @@ from cogs5e.initiative.effects.passive import resolve_check_advs, resolve_save_a
 from cogs5e.models.errors import InvalidArgument
 from cogs5e.models.sheet.base import BaseStats, Levels, Saves, Skills
 from cogs5e.models.sheet.resistance import Resistances
+from utils import config
 from utils.argparser import ParsedArguments
 from utils.constants import SAVE_NAMES, STAT_ABBREVIATIONS
 from .combatant import Combatant
@@ -90,7 +91,11 @@ async def basic_combatant(
     if args.last("controller"):
         controller_name = args.last("controller")
         member = await commands.MemberConverter().convert(ctx, controller_name)
-        controller = member.id if member is not None and not member.bot else controller
+        controller = (
+            member.id
+            if member is not None and (not member.bot or str(member.id) in config.TRUSTED_BOT_IDS)
+            else controller
+        )
 
     # init meta-options
     private = False

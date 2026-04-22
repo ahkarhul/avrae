@@ -27,6 +27,8 @@ REDIS_DB_NUM = int(os.getenv("REDIS_DB_NUM", 0))
 
 # ---- user ----
 DEFAULT_PREFIX = os.getenv("DEFAULT_PREFIX", "!")
+# Discord user IDs of bots that should be treated as regular players.
+TRUSTED_BOT_IDS = {s.strip() for s in os.getenv("TRUSTED_BOT_IDS", "").split(",") if s.strip()}
 SAFE_EVAL_ENABLED = os.getenv("SAFE_EVAL_ENABLED", "true").lower() in ("1", "true", "yes", "on")
 SAFE_EVAL_TIMEOUT_SECONDS = float(os.getenv("SAFE_EVAL_TIMEOUT_SECONDS", "5"))
 

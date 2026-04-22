@@ -1,8 +1,6 @@
 from confluent_kafka import Producer
 from utils import config as bot_config, context
-from ddb.auth import BeyondUser
 import disnake
-from typing import Optional
 import logging
 import time
 import json
@@ -109,15 +107,13 @@ class KafkaProducer:
         if not self._validate_producer_ready():
             return None
 
-        ddb_user: Optional[BeyondUser] = await ctx.bot.ddb.get_ddb_user(ctx, ctx.message.author.id)
-
         avrae_command = {
             "EVENT_TIME": time.strftime("%Y-%m-%dT%H:%M:%SZ", ctx.message.created_at.timetuple()),
             "PLATFORM": "discord",
             "MESSAGE_ID": ctx.message.id,
             "MESSAGE_NAME": "AVRAE_COMMAND",
             "DISCORD_ID": ctx.message.author.id,
-            "DDB_USER_ID": ddb_user.user_id if ddb_user else None,
+            "DDB_USER_ID": None,
             "DISCORD_SERVER_ID": ctx.message.guild.id if ctx.message.guild else None,  # Guild ID is empty on a DM
             "COMMAND_ID": ctx.command.qualified_name if ctx.command else None,
             "COMMAND_CATEGORY": ctx.command.cog_name if ctx.command else None,
@@ -133,15 +129,13 @@ class KafkaProducer:
         if not self._validate_producer_ready():
             return None
 
-        ddb_user: Optional[BeyondUser] = await interaction.bot.ddb.get_ddb_user(interaction, interaction.author.id)
-
         avrae_command = {
             "EVENT_TIME": time.strftime("%Y-%m-%dT%H:%M:%SZ", interaction.created_at.timetuple()),
             "PLATFORM": "discord",
             "MESSAGE_ID": interaction.id,
             "MESSAGE_NAME": "AVRAE_SLASH_COMMAND",
             "DISCORD_ID": interaction.author.id,
-            "DDB_USER_ID": ddb_user.user_id if ddb_user else None,
+            "DDB_USER_ID": None,
             "DISCORD_SERVER_ID": interaction.guild.id if interaction.guild else None,  # Guild ID is empty on a DM
             "COMMAND_ID": interaction.data.name,
             "COMMAND_CATEGORY": interaction.data.type.name if interaction.data.type else None,

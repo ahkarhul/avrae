@@ -11,6 +11,7 @@ from cogs5e.utils.help_constants import *
 from cogsmisc.stats import Stats
 from gamedata import Monster
 from gamedata.lookuputils import handle_source_footer, select_monster_full, select_spell_full
+from utils import config
 from utils.argparser import argparse
 from utils.constants import SKILL_NAMES
 from utils.dice import PersistentRollContext, VerboseMDStringifier
@@ -286,13 +287,13 @@ class Dice(commands.Cog):
     # ==== inline rolling ====
     @commands.Cog.listener()
     async def on_message(self, message):
-        if message.author.bot:
+        if message.author.bot and str(message.author.id) not in config.TRUSTED_BOT_IDS:
             return
         await self.inline.handle_message_inline_rolls(message)
 
     @commands.Cog.listener()
     async def on_reaction_add(self, reaction, user):
-        if user.bot:
+        if user.bot and str(user.id) not in config.TRUSTED_BOT_IDS:
             return
         await self.inline.handle_reaction_inline_rolls(reaction, user)
 

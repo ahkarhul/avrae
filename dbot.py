@@ -34,8 +34,7 @@ from disnake.ext.commands.errors import CommandInvokeError
 from aliasing.errors import CollectableRequiresLicenses, EvaluationError
 from aliasing.helpers import handle_alias_exception, handle_alias_required_licenses, handle_aliases
 from cogs5e.models.errors import AvraeException, RequiresLicense
-from ddb import BeyondClient, BeyondClientBase
-from ddb.gamelog import GameLogClient
+from ddb import BeyondClientBase
 from gamedata.compendium import compendium
 from gamedata.lookuputils import handle_required_license
 from utils import clustering, config, context
@@ -63,7 +62,6 @@ COGS = (
     "cogs5e.gametrack",
     "cogs5e.initiative",
     "cogs5e.sheetManager",
-    "cogs5e.gamelog",
     "cogsmisc.customization",
     "cogsmisc.core",
     "cogsmisc.publicity",
@@ -114,18 +112,11 @@ class Avrae(commands.AutoShardedBot):
         # launch concurrency
         self.launch_max_concurrency = 1
 
-        # ddb entitlements
-        if config.TESTING and config.DDB_AUTH_SERVICE_URL is None:
-            self.ddb = BeyondClientBase()
-        else:
-            self.ddb = BeyondClient(self.loop)
+        # ddb entitlements removed in fork; always use the no-op client
+        self.ddb = BeyondClientBase()
 
-        # launchdarkly
+        # launchdarkly (returns defaults when no SDK key is configured)
         self.ldclient = AsyncLaunchDarklyClient(self.loop, sdk_key=config.LAUNCHDARKLY_SDK_KEY)
-
-        # ddb game log
-        self.glclient = GameLogClient(self)
-        self.glclient.init()
 
     async def setup_rdb(self):
         return RedisIO(await redis.from_url(url=config.REDIS_URL, health_check_interval=60))
@@ -213,7 +204,6 @@ class Avrae(commands.AutoShardedBot):
         await super().close()
         await self.ddb.close()
         await self.rdb.close()
-        await self.glclient.close()
         self.mclient.close()
         self.ldclient.close()
 
@@ -390,7 +380,7 @@ async def on_message(message):
         return
 
     # we override the default command processing to handle aliases
-    if message.author.bot:
+    if message.author.bot and str(message.author.id) not in config.TRUSTED_BOT_IDS:
         return
 
     ctx = await bot.get_context(message)
