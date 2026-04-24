@@ -17,7 +17,7 @@ from cogs5e.utils import actionutils, checkutils, gameutils, targetutils
 from cogs5e.utils.help_constants import *
 from cogsmisc.stats import Stats
 from gamedata.lookuputils import select_monster_full, select_spell_full
-from utils import checks, constants
+from utils import checks, config, constants
 from utils.argparser import argparse
 from utils.functions import (
     confirm,
@@ -311,7 +311,11 @@ class InitTracker(commands.Cog):
             if args.last("controller"):
                 controller_name = args.last("controller")
                 member = await commands.MemberConverter().convert(ctx, controller_name)
-                controller = str(member.id) if member is not None and not member.bot else controller
+                controller = (
+                    str(member.id)
+                    if member is not None and (not member.bot or str(member.id) in config.TRUSTED_BOT_IDS)
+                    else controller
+                )
 
             # -hp
             rolled_hp = None
@@ -739,7 +743,7 @@ class InitTracker(commands.Cog):
             member = await commands.MemberConverter().convert(ctx, controller_name)
             if member is None:
                 return "\u274c New controller not found."
-            if member.bot:
+            if member.bot and str(member.id) not in config.TRUSTED_BOT_IDS:
                 return "\u274c Bots cannot control combatants."
             allowed_mentions.add(member)
             combatant.controller_id = member.id

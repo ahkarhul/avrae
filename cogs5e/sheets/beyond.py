@@ -155,24 +155,16 @@ class BeyondSheetParser(SheetLoaderABC):
     async def _get_character(self):
         char_id = self.url
         character = None
-        headers = {}
-
-        ddb_user = await self.ctx.bot.ddb.get_ddb_user(self.ctx, self.ctx.author.id, auth_v1=True)
-        if ddb_user is not None:
-            headers = {"Authorization": f"Bearer {ddb_user.token}"}
 
         async with aiohttp.ClientSession() as session:
-            async with session.get(f"{ENDPOINT}{char_id}", headers=headers) as resp:
+            async with session.get(f"{ENDPOINT}{char_id}") as resp:
                 log.debug(f"DDB returned {resp.status}")
                 if resp.status == 200:
                     character = await resp.json()
                 elif resp.status == 403:
-                    if ddb_user is None:
-                        raise ExternalImportError(
-                            "This character is private. Link your D&D Beyond and Discord accounts to import it!"
-                        )
-                    else:
-                        raise ExternalImportError("You do not have permission to view this character.")
+                    raise ExternalImportError(
+                        "This character is private. Only public D&D Beyond characters can be imported."
+                    )
                 elif resp.status == 404:
                     raise ExternalImportError(
                         "This character does not exist, or you do not have access to it. Are you using the right link?"
@@ -186,7 +178,7 @@ class BeyondSheetParser(SheetLoaderABC):
 
         character["_id"] = char_id
         self.character_data = character
-        self._is_live = (ddb_user is not None) and (ddb_user.user_id == str(character["ownerId"]))
+        self._is_live = False
         log.debug(character)
         return character
 
