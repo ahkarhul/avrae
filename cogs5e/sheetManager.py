@@ -32,8 +32,7 @@ from cogs5e.sheets.dicecloudv2 import DICECLOUDV2_URL_RE, DicecloudV2Parser
 from cogs5e.sheets.gsheet import GoogleSheet, extract_gsheet_id_from_url
 from cogs5e.utils import actionutils, checkutils, targetutils
 from cogs5e.utils.help_constants import *
-from ddb.gamelog import CampaignLink
-from ddb.gamelog.errors import NoCampaignLink
+
 from utils import img
 from utils.argparser import argparse
 from utils.constants import SKILL_NAMES
@@ -88,8 +87,6 @@ class SheetManager(commands.Cog):
 
         await ctx.send(embed=embed)
         await try_delete(ctx.message)
-        if (gamelog := self.bot.get_cog("GameLog")) and result is not None:
-            await gamelog.send_automation(ctx, char, attack_or_action.name, result)
 
     @action.command(name="list")
     async def action_list(self, ctx, *args):
@@ -265,8 +262,6 @@ class SheetManager(commands.Cog):
         # send
         await ctx.send(embed=embed)
         await try_delete(ctx.message)
-        if gamelog := self.bot.get_cog("GameLog"):
-            await gamelog.send_save(ctx, char, result.skill_name, result.rolls)
 
     @save.command(name="death", help="Equivalent to `!game deathsave`")
     async def save_death(self, ctx, *, args=""):
@@ -306,8 +301,6 @@ class SheetManager(commands.Cog):
 
         await ctx.send(embed=embed)
         await try_delete(ctx.message)
-        if gamelog := self.bot.get_cog("GameLog"):
-            await gamelog.send_check(ctx, char, result.skill_name, result.rolls)
 
     @commands.group(invoke_without_command=True)
     async def desc(self, ctx):
@@ -760,9 +753,6 @@ class SheetManager(commands.Cog):
         await loading.edit(content=f"Updated and saved data for {character.name}!")
         if args.last("v"):
             await ctx.send(embed=character.get_sheet_embed())
-        if sheet_type == "beyond":
-            await send_ddb_ctas(ctx, character)
-
     @commands.command()
     async def transferchar(self, ctx, user: disnake.Member):
         """Gives a copy of the active character to another user."""
@@ -949,8 +939,6 @@ class SheetManager(commands.Cog):
 
         # Load the parsed sheet
         character = await self._load_sheet(ctx, parser, args, loading, version)
-        if character and beyond_match:
-            await send_ddb_ctas(ctx, character)
 
     @commands.command(hidden=True, aliases=["gsheet", "dicecloud"])
     @commands.max_concurrency(1, BucketType.user)
@@ -1044,61 +1032,6 @@ class SheetManager(commands.Cog):
         # global and server active differ
         embed.set_footer(text="\n".join(characterInfoMessages))
         return embed
-
-
-async def send_ddb_ctas(ctx, character):
-    """Sends relevant CTAs after a DDB character is imported. Only show a CTA 1/24h to not spam people."""
-    ddb_user = await ctx.bot.ddb.get_ddb_user(ctx, ctx.author.id)
-    gamelog_flag = await ctx.bot.ldclient.variation_for_ddb_user(
-        "cog.gamelog.cta.enabled", ddb_user, False, discord_id=ctx.author.id
-    )
-
-    # get server settings for whether to pull up campaign settings
-    if ctx.guild is not None:
-        guild_settings = await ctx.get_server_settings()
-        show_campaign_cta = guild_settings.show_campaign_cta
-    else:
-        show_campaign_cta = False
-
-    # has the user seen this cta within the last 7d?
-    if await ctx.bot.rdb.get(f"cog.sheetmanager.cta.seen.{ctx.author.id}"):
-        return
-
-    embed = embeds.EmbedWithCharacter(character)
-    embed.title = "Heads up!"
-    embed.description = "There's a couple of things you can do to make your experience even better!"
-    embed.set_footer(text="You won't see this message again this week.")
-
-    # link ddb user
-    if ddb_user is None:
-        embed.add_field(
-            name="Connect Your D&D Beyond Account",
-            value=(
-                "Visit your [Account Settings](https://www.dndbeyond.com/account) page in D&D Beyond to link your "
-                "D&D Beyond and Discord accounts. This lets you use all your D&D Beyond content in Avrae for free!"
-            ),
-            inline=False,
-        )
-    # game log
-    if character.ddb_campaign_id and gamelog_flag and show_campaign_cta:
-        try:
-            await CampaignLink.from_id(ctx.bot.mdb, character.ddb_campaign_id)
-        except NoCampaignLink:
-            embed.add_field(
-                name="Link Your D&D Beyond Campaign",
-                value=(
-                    "Sync rolls between a Discord channel and your D&D Beyond character sheet by linking your "
-                    f"campaign! Use `{ctx.prefix}campaign https://www.dndbeyond.com/campaigns/"
-                    f"{character.ddb_campaign_id}` in the Discord channel you want to link it to.\n"
-                    f"This message can be disabled in `{ctx.prefix}server_settings`."
-                ),
-                inline=False,
-            )
-
-    if not embed.fields:
-        return
-    await ctx.send(embed=embed)
-    await ctx.bot.rdb.setex(f"cog.sheetmanager.cta.seen.{ctx.author.id}", str(time.time()), 60 * 60 * 24 * 7)
 
 
 def setup(bot):
