@@ -88,4 +88,13 @@ KAFKA_SECURITY_PROTOCOL = os.getenv("KAFKA_SECURITY_PROTOCOL", "SASL_SSL")
 KAFKA_SASL_MECHANISM = os.getenv("KAFKA_SASL_MECHANISM", "PLAIN")
 KAFKA_ACKS = os.getenv("KAFKA_ACKS", 1)  # 1 = leader ack, 0 = no ack, -1 = all replicas ack
 KAFKA_LINGER_MS = int(os.getenv("KAFKA_LINGER_MS", 1000))  # batch messages for 1000ms before sending
+
+# ---- trusted bots ----
+_trusted_ids_raw = os.getenv("TRUSTED_BOT_IDS", "")
+TRUSTED_BOT_IDS = {s.strip() for s in _trusted_ids_raw.split(",") if s.strip()}
+
+
+def is_trusted_bot(user) -> bool:
+    """True if user is a bot explicitly trusted to act as a player."""
+    return getattr(user, "bot", False) and str(user.id) in TRUSTED_BOT_IDS
 KAFKA_COMPRESSION_TYPE = os.getenv("KAFKA_COMPRESSION_TYPE", "gzip")  # gzip, snappy, lz4, zstd, or none
