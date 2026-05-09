@@ -390,7 +390,7 @@ async def on_message(message):
         return
 
     # we override the default command processing to handle aliases
-    if message.author.bot:
+    if message.author.bot and not config.is_trusted_bot(message.author):
         return
 
     ctx = await bot.get_context(message)
