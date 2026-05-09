@@ -20,7 +20,6 @@ from gamedata.monster import Monster
 from gamedata.race import Race, RaceFeature, SubRace
 from gamedata.shared import Sourced
 from utils import config
-import ldclient
 
 log = logging.getLogger(__name__)
 T = TypeVar("T")
@@ -129,23 +128,14 @@ class Compendium:
     async def load_all_mongodb(self, mdb):
         lookup = {d["key"]: d["object"] async for d in mdb.static_data.find({})}
 
+        if not lookup:
+            log.warning("MongoDB static_data collection is empty; loading from local res/ JSON files")
+            self.load_all_json()
+            return
+
         self.raw_classes = lookup.get("classes", [])
         self.raw_feats = lookup.get("feats", [])
-
-        ldclient.set_config(ldclient.Config(sdk_key=config.LAUNCHDARKLY_SDK_KEY))
-
-        # TODO: Try importing Context as a standalone method
-        try:
-            context = ldclient.Context.create("anonymous-user-start-bot")
-            if ldclient.get().variation("data.monsters.gridfs", context, False) or config.TESTING:
-                fs = motor.motor_asyncio.AsyncIOMotorGridFSBucket(mdb)
-                data = await fs.open_download_stream_by_name(filename="monsters")
-                gridout = await data.read()
-                self.raw_monsters = json.loads(gridout)
-            else:
-                self.raw_monsters = lookup.get("monsters", [])
-        except:
-            self.raw_monsters = lookup.get("monsters", [])
+        self.raw_monsters = lookup.get("monsters", [])
         self.raw_backgrounds = lookup.get("backgrounds", [])
         self.raw_adventuring_gear = lookup.get("adventuring-gear", [])
         self.raw_armor = lookup.get("armor", [])
